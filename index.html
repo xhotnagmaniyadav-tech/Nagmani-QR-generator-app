@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Master Pro - Nagmani</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Arial;
+    text-align:center;
+    color:white;
+    background: linear-gradient(-45deg, #ff0080, #ff8c00, #40e0d0, #8a2be2);
+    background-size: 400% 400%;
+    animation: gradientBG 10s ease infinite;
+}
+
+@keyframes gradientBG {
+    0% {background-position:0% 50%}
+    50% {background-position:100% 50%}
+    100% {background-position:0% 50%}
+}
+
+.container{
+    padding:20px;
+}
+
+input,select{
+    width:90%;
+    padding:8px;
+    margin:6px 0;
+    border-radius:8px;
+    border:none;
+}
+
+button{
+    width:90%;
+    padding:8px;
+    margin:5px 0;
+    border:none;
+    border-radius:8px;
+    background:linear-gradient(45deg,#ff512f,#dd2476);
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+#qrcode{
+    margin-top:15px;
+    padding:15px;
+    display:inline-block;
+    background:white;
+    border-radius:15px;
+    position:relative;
+}
+
+#developer{
+    margin-top:20px;
+    font-weight:bold;
+    font-size:18px;
+    animation: colorChange 3s infinite;
+}
+
+@keyframes colorChange{
+    0%{color:#ff0000;}
+    25%{color:#00ff00;}
+    50%{color:#0000ff;}
+    75%{color:#ff00ff;}
+    100%{color:#ff0000;}
+}
+
+.history{
+    margin-top:20px;
+    max-height:150px;
+    overflow:auto;
+    background:rgba(0,0,0,0.5);
+    padding:10px;
+    border-radius:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🌈 QR Master Pro</h2>
+
+<select id="type">
+<option value="text">Text / URL</option>
+<option value="phone">Phone</option>
+<option value="sms">SMS</option>
+<option value="email">Email</option>
+<option value="wifi">WiFi</option>
+<option value="contact">Contact</option>
+</select>
+
+<input type="text" id="data" placeholder="Enter Main Data">
+<input type="text" id="extra" placeholder="Extra (WiFi pass / Name)">
+
+<label>QR Size</label>
+<input type="range" id="size" min="150" max="300" value="200">
+
+<label>QR Color</label>
+<input type="color" id="qrColor" value="#000000">
+
+<label>Background</label>
+<input type="color" id="bgColor" value="#ffffff">
+
+<label>Upload Logo</label>
+<input type="file" id="logoUpload" accept="image/*">
+
+<button onclick="generateQR()">Generate QR</button>
+<button onclick="downloadQR()">Download QR</button>
+<button onclick="clearHistory()">Clear History</button>
+
+<div id="qrcode"></div>
+
+<h3>History</h3>
+<div class="history" id="history"></div>
+
+<div id="developer">
+✨ Developer By Nagmani-Yadav ✨
+</div>
+
+</div>
+
+<script>
+
+let historyData = JSON.parse(localStorage.getItem("qrHistory")) || [];
+
+function formatData(type,data,extra){
+    if(type==="phone") return "tel:"+data;
+    if(type==="sms") return "sms:"+data;
+    if(type==="email") return "mailto:"+data;
+    if(type==="wifi") return `WIFI:T:WPA;S:${data};P:${extra};;`;
+    if(type==="contact")
+        return `BEGIN:VCARD
+VERSION:3.0
+FN:${extra}
+TEL:${data}
+END:VCARD`;
+    return data;
+}
+
+function generateQR(){
+    let type=document.getElementById("type").value;
+    let data=document.getElementById("data").value;
+    let extra=document.getElementById("extra").value;
+    let size=document.getElementById("size").value;
+    let qrColor=document.getElementById("qrColor").value;
+    let bgColor=document.getElementById("bgColor").value;
+
+    let qrContainer=document.getElementById("qrcode");
+    qrContainer.innerHTML="";
+    qrContainer.style.background=bgColor;
+
+    if(data==="") return;
+
+    new QRCode(qrContainer,{
+        text: formatData(type,data,extra),
+        width: parseInt(size),
+        height: parseInt(size),
+        colorDark: qrColor,
+        colorLight: bgColor
+    });
+
+    let file=document.getElementById("logoUpload").files[0];
+    if(file){
+        let reader=new FileReader();
+        reader.onload=function(e){
+            let img=document.createElement("img");
+            img.src=e.target.result;
+            img.style.position="absolute";
+            img.style.width="60px";
+            img.style.height="60px";
+            img.style.top="50%";
+            img.style.left="50%";
+            img.style.transform="translate(-50%,-50%)";
+            img.style.borderRadius="10px";
+            qrContainer.appendChild(img);
+        }
+        reader.readAsDataURL(file);
+    }
+
+    saveHistory(data);
+}
+
+function downloadQR(){
+    let img=document.querySelector("#qrcode img");
+    if(!img) return;
+    let link=document.createElement("a");
+    link.href=img.src;
+    link.download="QR_Master_By_Nagmani.png";
+    link.click();
+}
+
+function saveHistory(data){
+    historyData.unshift(data);
+    localStorage.setItem("qrHistory", JSON.stringify(historyData));
+    showHistory();
+}
+
+function showHistory(){
+    let historyDiv=document.getElementById("history");
+    historyDiv.innerHTML="";
+    historyData.forEach(item=>{
+        let div=document.createElement("div");
+        div.innerText=item;
+        historyDiv.appendChild(div);
+    });
+}
+
+function clearHistory(){
+    historyData=[];
+    localStorage.removeItem("qrHistory");
+    showHistory();
+}
+
+showHistory();
+
+</script>
+
+</body>
+</html>
